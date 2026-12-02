@@ -28,6 +28,8 @@ bash scripts/read-spec.sh SHOP specs/member/discount.md
 - 一次讀一個檔案
 - 不要用 `git`、`gh`、`curl` 或讀取本機資料夾的方式取得專案文件
 
+`<專案KEY>` 是 `projects/registry.csv` 的 `key` 欄位。同一個 Jira 專案有多個系統時，要用**系統代號**（例如 `ABC_POS`），不是 Jira 專案 Key；從單號找系統代號的方式見 `CLAUDE.md`「讀取專案文件」。
+
 只有 `review-assist` 審查分支上的規格時，才會在最後加上分支名稱作為第三個參數，平常不要加。
 
 ## 讀取順序

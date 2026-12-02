@@ -6,6 +6,8 @@
 #   bash scripts/read-pr.sh <專案KEY> files  <PR編號>   修改的檔案清單與增減行數
 #   bash scripts/read-pr.sh <專案KEY> diff   <PR編號>   完整 diff
 #   bash scripts/read-pr.sh <專案KEY> checks <PR編號>   CI 檢查結果
+#
+# <專案KEY> 是 registry.csv 的 key 欄位（同一個 Jira 專案有多個系統時，是系統代號，例如 ABC_POS）。
 
 set -euo pipefail
 

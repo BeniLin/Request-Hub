@@ -22,6 +22,7 @@ pipeline {
           env.MAX_TICKETS = params.MAX_TICKETS ?: '2'
           if (params.E2E_IMAGE) { env.E2E_IMAGE = params.E2E_IMAGE }
           if (params.ARTIFACT_REMOTE) { env.ARTIFACT_REMOTE = params.ARTIFACT_REMOTE }
+          if (params.COMPONENT) { env.COMPONENT = params.COMPONENT }
         }
       }
     }

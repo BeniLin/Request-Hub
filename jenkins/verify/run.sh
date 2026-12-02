@@ -16,7 +16,7 @@ STATUS_FAIL="C 待實作"
 # 列出要處理的單號（每行一個）。有單子時順便準備好 repo。
 cmd_list() {
   local jql list
-  jql="project = \"$PROJECT_KEY\" AND status = \"$STATUS_FROM\" AND issuetype not in subTaskIssueTypes() AND (\"$LOCK_FIELD_NAME\" is EMPTY OR \"$LOCK_FIELD_NAME\" < -$LOCK_TIMEOUT) ORDER BY priority DESC, created ASC"
+  jql="project = \"$PROJECT_KEY\" AND status = \"$STATUS_FROM\" AND issuetype not in subTaskIssueTypes()$(component_jql) AND (\"$LOCK_FIELD_NAME\" is EMPTY OR \"$LOCK_FIELD_NAME\" < -$LOCK_TIMEOUT) ORDER BY priority DESC, created ASC"
   list="$(jira_search "$jql" "${MAX_TICKETS:-2}")"
   [[ -n "$list" ]] || return 0
   clone_repo >&2

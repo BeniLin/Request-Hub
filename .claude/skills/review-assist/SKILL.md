@@ -42,6 +42,8 @@ bash scripts/read-pr.sh SHOP checks 45
 
 格式規則同 `spec-lookup`：一律以 `bash scripts/` 開頭，不要接其他指令。
 
+第一個參數是專案代號，不一定是單號前綴。同一個 Jira 專案有多個系統時，要依單子的元件找出系統代號（方式見 `CLAUDE.md`「讀取專案文件」），例如單號 `ABC-12`、元件 `POS` → `ABC_POS`。
+
 ### 回報格式
 
 ```
@@ -99,7 +101,7 @@ bash scripts/read-pr.sh SHOP checks 45
 2. ...
 ```
 
-3. 退回到 C 時（F 或 H 關卡），將「退回次數」欄位 +1。欄位 ID 見 `projects/<KEY>.md`
+3. 退回到 C 時（F 或 H 關卡），將「退回次數」欄位 +1。欄位 ID 見 `projects/<KEY>.md`（`<KEY>` 是專案代號，多系統時是系統代號）
 4. 轉換狀態：B → A，F → C，H → C
 
 **F 關卡的第三種結果：變更需求（F → A）**

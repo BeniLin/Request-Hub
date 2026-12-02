@@ -24,7 +24,7 @@ is_merged() { g merge-base --is-ancestor "origin/feature/$1" "origin/$BASE_BRANC
 # 列出這次要合併的單號。跳過：找不到分支、已經合併、還被其他單阻擋的。
 cmd_list_merge() {
   local jql list key blockers bkey bstatus blocked count=0
-  jql="project = \"$PROJECT_KEY\" AND status = \"$STATUS_FROM\" AND issuetype not in subTaskIssueTypes() AND (\"$LOCK_FIELD_NAME\" is EMPTY OR \"$LOCK_FIELD_NAME\" < -$LOCK_TIMEOUT) ORDER BY priority DESC, created ASC"
+  jql="project = \"$PROJECT_KEY\" AND status = \"$STATUS_FROM\" AND issuetype not in subTaskIssueTypes()$(component_jql) AND (\"$LOCK_FIELD_NAME\" is EMPTY OR \"$LOCK_FIELD_NAME\" < -$LOCK_TIMEOUT) ORDER BY priority DESC, created ASC"
   list="$(jira_search "$jql" 50)"
   [[ -n "$list" ]] || return 0
   clone_repo >&2
@@ -156,7 +156,7 @@ next_version() {
 # 結束代碼：0 完成；10 沒有可以發版的單
 cmd_release_prepare() {
   local jql list key f type body bump="fix" version section tickets=()
-  jql="project = \"$PROJECT_KEY\" AND status = \"$STATUS_MERGED\" AND issuetype not in subTaskIssueTypes() ORDER BY priority DESC, created ASC"
+  jql="project = \"$PROJECT_KEY\" AND status = \"$STATUS_MERGED\" AND issuetype not in subTaskIssueTypes()$(component_jql) ORDER BY priority DESC, created ASC"
   list="$(jira_search "$jql" 100)"
   [[ -n "$list" ]] || { log "沒有「$STATUS_MERGED」的單"; exit 10; }
   clone_repo
@@ -227,16 +227,18 @@ cmd_release_prepare() {
 
 # 把發版結果寫回 Jira。用法：release-finish <deployed|manual|failed> [部署記錄網址]
 cmd_release_finish() {
-  local state="$1" url="${2:-}" version key cur text vid=""
+  local state="$1" url="${2:-}" version vname key cur text vid=""
   version="$(cat "$WORK/release-version")"
+  # Jira 上的版本名稱：多系統專案加上系統前綴（例如 POS-v1.2.0）；git tag 仍是 vX.Y.Z
+  vname="$(jira_version_name "$version")"
   # 在 Jira 建立這個版本，稍後填進每張單的「修正版本」。失敗不影響發版
   if [[ "$state" != "failed" && "$version" == v* ]]; then
-    vid="$(jira_ensure_version "$PROJECT_KEY" "$version")" || { vid=""; log "無法在 Jira 建立版本 $version，單子上不會標記版號（留言中仍有版號）"; }
+    vid="$(jira_ensure_version "$PROJECT_KEY" "$vname")" || { vid=""; log "無法在 Jira 建立版本 $vname，單子上不會標記版號（留言中仍有版號）"; }
   fi
   case "$state" in
-    deployed) text="【已發版】版本 $version，已合併進 $RELEASE_BRANCH 並完成部署。" ;;
-    manual)   text="【已發版】版本 $version 已建立（已合併進 $RELEASE_BRANCH 並標記版號）。這個流程沒有設定正式環境的部署 Job，請自行部署。" ;;
-    failed)   text="【發版未完成】版本 $version 已建立，但部署失敗（記錄：$url）。單子維持在「$STATUS_MERGED」，排除問題後重新執行「發版」即可，不會重複建立版號。" ;;
+    deployed) text="【已發版】版本 $vname，已合併進 $RELEASE_BRANCH 並完成部署。" ;;
+    manual)   text="【已發版】版本 $vname 已建立（已合併進 $RELEASE_BRANCH 並標記版號）。這個流程沒有設定正式環境的部署 Job，請自行部署。" ;;
+    failed)   text="【發版未完成】版本 $vname 已建立，但部署失敗（記錄：$url）。單子維持在「$STATUS_MERGED」，排除問題後重新執行「發版」即可，不會重複建立版號。" ;;
     *) log "未知的狀態：$state"; exit 2 ;;
   esac
   while read -r key; do

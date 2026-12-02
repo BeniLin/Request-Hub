@@ -29,6 +29,25 @@ description: 自動化需求流程「步驟 6：實作」。撈取所有專案�
 
 專案清單每次執行時從 REQUEST_HUB_REPO 的 `main` 讀取：`projects/registry.csv` 與 `projects/<KEY>.md`。讀不到 registry 時，整次執行直接停止並回報。
 
+### 單子對應的專案（registry 的哪一行）
+
+registry 的每一行是一個專案 repo。`key` 是專案代號，不一定等於 Jira 專案 Key：
+
+- **Jira 專案 Key**：`jira_key` 欄位；空白時就是 `key`
+- **元件**：`component` 欄位。一個 Jira 專案有多個系統（各自一個 repo）時，每個系統一行，`jira_key` 相同、`component` 不同
+
+規則：
+
+1. JQL 的 `<KEYS>` 用 **Jira 專案 Key**（重複的只列一次），不是 `key`
+2. 撈到每張票後，先決定它屬於哪一行：在 registry 找 Jira 專案 Key 等於單號前綴的行
+   - 只有一行：就是那一行
+   - 有多行：單子的元件（Component）必須**剛好一個**，而且等於其中一行的 `component`
+3. 對不到（多行時單子沒有元件、有多個元件，或元件沒有登記在 registry）：**不鎖單、不留言、不轉換狀態**，在報告的「需人工介入」列出單號與原因，例如「元件 POS2 沒有登記在 registry」
+4. 對到的那一行決定這張票的一切：repo、PROJECT_BASE_BRANCH（`branch` 欄位）、要讀的 `projects/<key>.md`（用 `key`，不是 Jira 專案 Key）
+5. 對到的那一行的 repo 不在本次可處理範圍（例如沒有 clone）：同樣跳過，不鎖單，在報告的「未處理的專案」列出
+6. 因為 2～5 跳過的票不計入 MAX_TICKETS_PER_RUN，繼續看下一張
+7. 本機模式：用目前 repo 找出 registry 中 `repo` 相同的那一行；JQL 用它的 Jira 專案 Key，`component` 有值時加上 `AND component = "<component>"`
+
 你可以修改與不可以修改的範圍：
 
 | 路徑 | 規則 |

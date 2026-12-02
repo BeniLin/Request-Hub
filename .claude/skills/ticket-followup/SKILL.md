@@ -10,8 +10,10 @@ description: 處理既有 Jira 單的後續：回覆 AI 在 D 狀態（待人工
 使用者沒有指定單號時，搜尋狀態為 D 的單子（狀態名稱以 `CLAUDE.md` 的狀態表為準）：
 
 ```
-project in (<專案KEY>) AND status = "D 待人工處理" ORDER BY priority DESC, updated ASC
+project in (<Jira 專案 Key>) AND status = "D 待人工處理" ORDER BY priority DESC, updated ASC
 ```
+
+Jira 專案 Key 是 registry 的 `jira_key`（空白時是 `key`）。多系統專案列出時要附上每張單的元件，讓使用者分得出是哪個系統。
 
 列出單號、標題、退回次數、最後更新時間，請使用者選一張。
 

@@ -24,8 +24,10 @@ description: 建立 Jira 單：依照已確認的需求摘要與拆單計畫，�
 對每張要建的主單，用 Jira 搜尋未完成的單子：
 
 ```
-project in (<涉及的專案KEY>) AND statusCategory != Done AND text ~ "<關鍵字>"
+project in (<涉及的 Jira 專案 Key>) AND statusCategory != Done AND text ~ "<關鍵字>"
 ```
+
+Jira 專案 Key 是 registry 的 `jira_key`（空白時是 `key`）。多系統專案加上 `AND component = "<元件>"`，只查同一個系統的單。
 
 用 2 到 3 組不同關鍵字各搜一次。找到相似的單子時，列給使用者看（單號、標題、狀態），問他要：
 
@@ -36,6 +38,12 @@ project in (<涉及的專案KEY>) AND statusCategory != Done AND text ~ "<關鍵
 ### 2. 讀取專案設定
 
 讀取 `projects/<KEY>.md` 的「Jira 設定」，取得議題類型名稱、元件、標籤等設定值。不要自己猜欄位名稱。
+
+多系統專案（registry 的 `component` 有值）另外要設定：
+
+- **元件**：填這個系統的元件（registry 的 `component`），**只能有這一個**。自動化靠元件決定這張單要去哪個 repo，填錯或多填都會讓單子無法處理
+- **標籤**：除了「Jira 設定」列的標籤，每個適用的 Model 各加一個標籤，標籤就是 Model 名稱（空白換成 `_`，例如 `X200 Pro` → `X200_Pro`）。全部適用時加標籤 `ALL`
+- Model 只能用 `projects/<KEY>.md`「Model 清單」中的值或 `ALL`。不在清單上的，先問使用者，不要自己加
 
 ### 3. 組合內容並預覽
 
@@ -84,6 +92,14 @@ project in (<涉及的專案KEY>) AND statusCategory != Done AND text ~ "<關鍵
 ## 標題規則
 
 主單：`[<KEY>] <動詞開頭的一句話>`，例如 `[SHOP] 金卡會員結帳自動套用折扣`
+
+多系統專案：`[<系統>][<Model>]... <動詞開頭的一句話>`，不加 Jira 專案 Key（單號已經有了）：
+
+- `<系統>` 是這個系統的元件名稱
+- 每個 Model 各一組方括號，照「Model 清單」的寫法（保留空白，不換成底線）；全部適用時寫 `[ALL]`
+- 例如 `[POS][X200][X300] 結帳頁顯示會員折扣`、`[POS][ALL] 結帳頁顯示會員折扣`
+
+標題的系統與 Model 要和元件、標籤一致。
 
 ## 失敗處理
 
