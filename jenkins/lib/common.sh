@@ -9,6 +9,7 @@ E2E_IMAGE="${E2E_IMAGE:-mcr.microsoft.com/playwright:v1.49.1-noble}"
 LOCK_FIELD_NAME="處理中"
 RETRY_FIELD_NAME="退回次數"
 LOCK_TIMEOUT="2h"
+STATUS_MERGED="K 已併版，待發版"
 STATUS_RELEASED="J 已發版"
 
 log() { echo "$*" >&2; }

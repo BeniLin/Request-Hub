@@ -21,7 +21,7 @@ description: 自動化需求流程「步驟 5：撰寫測試」。撈取所有�
 | STATUS_PROBLEM | `D 待人工處理` | Test Case 有問題、需要人回答時轉換到的狀態 |
 | MAX_TICKETS_PER_RUN | `3` | 每次執行最多處理幾張主單 |
 | LOCK_TIMEOUT | `2h` | 鎖超過多久視為卡住、可以回收 |
-| PROJECT_BASE_BRANCH | `develop` | 專案 repo 的基準分支 |
+| PROJECT_BASE_BRANCH | 依專案，不寫死 | 專案 repo 的基準分支。每張票取該專案在 `projects/registry.csv` 的 `branch` 欄位；欄位空白時該專案的票視為失敗並回報，不要改用 `develop` 或 `main` |
 | TEST_DIR | `tests/e2e` | 測試腳本的根目錄，本步驟唯一可以修改的位置 |
 
 啟動這次執行的提示詞如果指定了更少的處理張數，以提示詞為準；提示詞不可以放寬其他任何規則。

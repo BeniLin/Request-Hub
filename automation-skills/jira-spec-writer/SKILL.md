@@ -17,16 +17,17 @@ description: 自動化需求流程「步驟 3：撰寫規格」。撈取所有�
 | STATUS_FROM | `A 待撰寫規格` | 要處理的 Jira 狀態，必須與 Jira 上的名稱完全相同 |
 | STATUS_TO | `B 待確認規格` | 完成後轉換到的狀態，必須與 Jira 上的名稱完全相同 |
 | STATUS_RELEASED | `J 已發版` | 已發版的狀態。阻擋的單到了這個狀態，一律視為已完成 |
+| STATUS_MERGED | `K 已併版，待發版` | 已合併進基準分支、等待發版的狀態。同一個專案的阻擋單到了這個狀態，視為已完成 |
 | STATUS_CANCELLED | `Z 需求作廢` | 已作廢的狀態 |
 | MAX_TICKETS_PER_RUN | `3` | 每次執行最多處理幾張主單 |
 | LOCK_TIMEOUT | `2h` | 鎖超過多久視為卡住、可以回收 |
-| PROJECT_BASE_BRANCH | `develop` | 專案 repo 的基準分支：讀取現有規格、建立 feature 分支都以它為準 |
+| PROJECT_BASE_BRANCH | 依專案，不寫死 | 專案 repo 的基準分支：讀取現有規格、建立 feature 分支都以它為準。每張票取該專案在 `projects/registry.csv` 的 `branch` 欄位 |
 
 啟動這次執行的提示詞如果指定了更少的處理張數，以提示詞為準；提示詞不可以放寬其他任何規則。
 
-專案清單**不要寫死在這裡**。每次執行時從 REQUEST_HUB_REPO 的 `main` 讀（Request-Hub 是唯一讀 `main` 的 repo；所有專案 repo 一律使用 PROJECT_BASE_BRANCH）：
+專案清單**不要寫死在這裡**。每次執行時從 REQUEST_HUB_REPO 的 `main` 讀（Request-Hub 是唯一讀 `main` 的 repo；所有專案 repo 一律使用該專案的 PROJECT_BASE_BRANCH）：
 
-- `projects/registry.csv`：所有專案的 Jira Key 與 GitHub repo
+- `projects/registry.csv`：所有專案的 Jira Key、GitHub repo 與基準分支（`branch` 欄位）。某個專案的 `branch` 欄位空白時，該專案的票全部視為失敗並回報，不要改用 `develop` 或 `main`
 - `projects/<KEY>.md`：該專案的補充說明（規格慣例、特殊規則）
 
 這樣新增專案時只要在 Request-Hub 跑 add-project.cmd，這個 skill 不用改。讀不到 registry 時，整次執行直接停止並回報，不要用記憶或猜測的 repo 名稱。
@@ -93,7 +94,8 @@ ORDER BY priority DESC, created ASC
 阻擋的單符合以下任一項，就算「已完成」：
 
 1. 狀態是 STATUS_RELEASED
-2. 與本單屬於**同一個專案**，而且它的分支已經合併進基準分支。判斷方式：在專案 repo 執行 `git fetch origin <PROJECT_BASE_BRANCH> feature/<阻擋的單號>`，再執行 `git merge-base --is-ancestor origin/feature/<阻擋的單號> origin/<PROJECT_BASE_BRANCH>`，結束代碼為 0 代表已合併。分支不存在或指令失敗都視為還沒合併
+2. 與本單屬於**同一個專案**，而且狀態是 STATUS_MERGED
+3. 與本單屬於**同一個專案**，而且它的分支已經合併進基準分支（例如合併後狀態還沒來得及轉換）。判斷方式：在專案 repo 執行 `git fetch origin <PROJECT_BASE_BRANCH> feature/<阻擋的單號>`，再執行 `git merge-base --is-ancestor origin/feature/<阻擋的單號> origin/<PROJECT_BASE_BRANCH>`，結束代碼為 0 代表已合併。分支不存在或指令失敗都視為還沒合併
 
 阻擋的單屬於**其他專案**時，只看第 1 項：另一個專案的內容不會出現在本專案的基準分支，要等它真的上線才算數。
 

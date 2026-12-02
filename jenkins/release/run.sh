@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 步驟 12：發版（I 待發版 → J 已發版，或退回 C 待實作）
+# 步驟 12：合併與發版（I 待併版 → K 已併版，待發版 → J 已發版，合併失敗退回 C 待實作）
 # 由 jenkins/release/Jenkinsfile 分階段呼叫，分成兩個動作：
-#   合併：list-merge → merge-prepare → （部署）→ test → merge-finish
-#   發版：release-prepare → （部署）→ release-finish
+#   合併（I → K）：list-merge → merge-prepare → （部署）→ test → merge-finish
+#   發版（K → J）：release-prepare → （部署）→ release-finish
 # 需要的指令：git、docker、curl、jq、tar、base64
 set -euo pipefail
 
@@ -11,7 +11,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 source "$ROOT/jenkins/lib/jira.sh"
 source "$ROOT/jenkins/lib/common.sh"
 
-STATUS_FROM="I 待發版"
+STATUS_FROM="I 待併版"
 STATUS_FAIL="C 待實作"
 RELEASE_BRANCH="${RELEASE_BRANCH:-main}"
 
@@ -31,7 +31,15 @@ cmd_list_merge() {
   while read -r key; do
     [[ -n "$key" ]] || continue
     if ! branch_exists "$key"; then log "$key：找不到分支 feature/$key，跳過"; continue; fi
-    if is_merged "$key"; then log "$key：已經合併進 $BASE_BRANCH，等待發版"; continue; fi
+    # 已經合併但還停在 I（上次合併後轉換失敗，或加入 K 之前合併的單）：補轉到 K
+    if is_merged "$key"; then
+      if jira_transition_to "$key" "$STATUS_MERGED"; then
+        log "$key：已經合併進 $BASE_BRANCH，補轉為「$STATUS_MERGED」"
+      else
+        log "$key：已經合併進 $BASE_BRANCH，但無法轉為「$STATUS_MERGED」，請到 Jira 手動轉換"
+      fi
+      continue
+    fi
     blockers="$(jira_blockers "$key")"
     blocked=""
     while IFS=$'\t' read -r bkey bstatus; do
@@ -81,7 +89,7 @@ merge_feature_into_base() {
   git_auth -C "$REPO_DIR" push --quiet origin "$BASE_BRANCH"
 }
 
-# 測試通過就合併進基準分支（單子維持在 I，等待發版）；失敗則退回 C
+# 測試通過就合併進基準分支並轉為 K（等待發版）；失敗則退回 C
 cmd_merge_finish() {
   local key="$1" r cur reason summary
   valid_key "$key"
@@ -105,10 +113,14 @@ cmd_merge_finish() {
   summary="$(jira_summary "$key")"
   merge_feature_into_base "$key" "$summary" > "$r/merge.log" 2>&1
   publish_result "$key" "【已合併】步驟 12（Jenkins）" "" \
-    "已同步最新的 $BASE_BRANCH 並重新通過測試，已合併進 $BASE_BRANCH。單子維持在「$STATUS_FROM」，執行「發版」後才會轉為已發版。" \
-    "這張單已經和最新的 $BASE_BRANCH 合在一起重新測試通過，並合併進 $BASE_BRANCH。它會留在「待發版」，等你在 Jenkins 執行發版。"
+    "已同步最新的 $BASE_BRANCH 並重新通過測試，已合併進 $BASE_BRANCH。單子轉為「$STATUS_MERGED」，執行「發版」後才會轉為已發版。" \
+    "這張單已經和最新的 $BASE_BRANCH 合在一起重新測試通過，並合併進 $BASE_BRANCH。它會轉到「$STATUS_MERGED」，等你在 Jenkins 執行發版。"
   jira_unlock "$key" "$LOCK_ID"
-  log "$key：已合併進 $BASE_BRANCH"
+  if jira_transition_to "$key" "$STATUS_MERGED"; then
+    log "$key：已合併進 $BASE_BRANCH → $STATUS_MERGED"
+  else
+    log "$key：已合併進 $BASE_BRANCH，但無法轉為「$STATUS_MERGED」，下次執行「合併」時會自動補轉"
+  fi
 }
 
 # ---------- 發版 ----------
@@ -144,13 +156,13 @@ next_version() {
 # 結束代碼：0 完成；10 沒有可以發版的單
 cmd_release_prepare() {
   local jql list key f type body bump="fix" version section tickets=()
-  jql="project = \"$PROJECT_KEY\" AND status = \"$STATUS_FROM\" AND issuetype not in subTaskIssueTypes() ORDER BY priority DESC, created ASC"
+  jql="project = \"$PROJECT_KEY\" AND status = \"$STATUS_MERGED\" AND issuetype not in subTaskIssueTypes() ORDER BY priority DESC, created ASC"
   list="$(jira_search "$jql" 100)"
-  [[ -n "$list" ]] || { log "沒有「$STATUS_FROM」的單"; exit 10; }
+  [[ -n "$list" ]] || { log "沒有「$STATUS_MERGED」的單"; exit 10; }
   clone_repo
   while read -r key; do
     [[ -n "$key" ]] || continue
-    if branch_exists "$key" && is_merged "$key"; then tickets+=("$key"); else log "$key：尚未合併進 $BASE_BRANCH，這次不發版（請先執行「合併」）"; fi
+    if branch_exists "$key" && is_merged "$key"; then tickets+=("$key"); else log "$key：狀態是「$STATUS_MERGED」，但分支沒有合併進 $BASE_BRANCH，這次不發版，請人工確認"; fi
   done <<<"$list"
   (( ${#tickets[@]} > 0 )) || { log "沒有已合併、等待發版的單"; exit 10; }
   printf '%s\n' "${tickets[@]}" > "$WORK/release-tickets"
@@ -224,13 +236,13 @@ cmd_release_finish() {
   case "$state" in
     deployed) text="【已發版】版本 $version，已合併進 $RELEASE_BRANCH 並完成部署。" ;;
     manual)   text="【已發版】版本 $version 已建立（已合併進 $RELEASE_BRANCH 並標記版號）。這個流程沒有設定正式環境的部署 Job，請自行部署。" ;;
-    failed)   text="【發版未完成】版本 $version 已建立，但部署失敗（記錄：$url）。單子維持在「$STATUS_FROM」，排除問題後重新執行「發版」即可，不會重複建立版號。" ;;
+    failed)   text="【發版未完成】版本 $version 已建立，但部署失敗（記錄：$url）。單子維持在「$STATUS_MERGED」，排除問題後重新執行「發版」即可，不會重複建立版號。" ;;
     *) log "未知的狀態：$state"; exit 2 ;;
   esac
   while read -r key; do
     [[ -n "$key" ]] || continue
     cur="$(jira_status "$key")"
-    if [[ "$cur" != "$STATUS_FROM" ]]; then log "$key 的狀態已變為「$cur」，略過"; continue; fi
+    if [[ "$cur" != "$STATUS_MERGED" ]]; then log "$key 的狀態已變為「$cur」，略過"; continue; fi
     jira_comment "$key" "$text
 Jenkins：${BUILD_URL:-（本機執行）}"
     if [[ "$state" != "failed" ]]; then
