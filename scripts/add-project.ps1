@@ -9,7 +9,7 @@ $Root        = Split-Path -Parent $PSScriptRoot
 $ProjectsDir = Join-Path $Root 'projects'
 $Registry    = Join-Path $ProjectsDir 'registry.csv'
 $Utf8NoBom   = New-Object System.Text.UTF8Encoding($false)
-$Header      = 'key,name,repo,branch,specs_dir,read_dirs,jira_key,component'
+$Header      = 'key,name,repo,branch,specs_dir,read_dirs'
 $SampleRepo  = 'your-org/shop-web'
 $NotSet      = '（尚未設定）'
 
@@ -126,19 +126,6 @@ function Read-RegistryRows {
 
 function Get-RowKey([string]$Row) { return ($Row -split ',')[0] }
 
-# 實際的 Jira 專案 Key：jira_key 欄位空白時等於 key
-function Get-RowJiraKey([string]$Row) {
-    $p = $Row -split ','
-    if ($p.Length -gt 6 -and $p[6]) { return $p[6] }
-    return $p[0]
-}
-
-function Get-RowComponent([string]$Row) {
-    $p = $Row -split ','
-    if ($p.Length -gt 7) { return $p[7] }
-    return ''
-}
-
 # ---------- 開始 ----------
 
 Write-Host ''
@@ -164,11 +151,9 @@ if ($sampleRows.Count -gt 0) {
 
 Write-Section '1/6 基本資訊'
 
-Write-Hint '一個 Jira 專案只有一個系統：專案 Key 填 Jira 專案 Key，例如 STOCK。'
-Write-Hint '一個 Jira 專案有多個系統（各自一個 repo）：每個系統各執行一次，專案 Key 填系統代號，例如 ABC_POS。'
-$key = (Ask -Prompt '專案 Key' -Required `
-        -Pattern '^[A-Za-z][A-Za-z0-9_]{1,19}$' `
-        -PatternMessage '需為 2 到 20 個英數字或底線，以英文字母開頭').ToUpper()
+$key = (Ask -Prompt '專案 Key（建議與 Jira 專案 Key 相同，例如 STOCK）' -Required `
+        -Pattern '^[A-Za-z][A-Za-z0-9_]{1,9}$' `
+        -PatternMessage '需為 2 到 10 個英數字，以英文字母開頭').ToUpper()
 
 $existing = $rows | Where-Object { (Get-RowKey $_) -eq $key } | Select-Object -First 1
 $old = @{}
@@ -182,31 +167,8 @@ if ($existing) {
             exit 0
         }
         $p = $existing -split ','
-        $old = @{ name = $p[1]; repo = $p[2]; branch = $p[3]; specs = $p[4]; read = $p[5]; jira = (Get-RowJiraKey $existing); comp = (Get-RowComponent $existing) }
+        $old = @{ name = $p[1]; repo = $p[2]; branch = $p[3]; specs = $p[4]; read = $p[5] }
     }
-}
-
-$jiraDefault = $key
-if ($old.jira) { $jiraDefault = $old.jira }
-$jiraKey = (Ask -Prompt 'Jira 專案 Key' -Default $jiraDefault -Required `
-            -Pattern '^[A-Za-z][A-Za-z0-9_]{1,9}$' `
-            -PatternMessage '需為 2 到 10 個英數字，以英文字母開頭').ToUpper()
-
-# 同一個 Jira 專案的其他系統
-$siblings = @($rows | Where-Object { (Get-RowKey $_) -ne $key -and (Get-RowJiraKey $_) -eq $jiraKey })
-if ($siblings.Count -gt 0) {
-    Write-Hint ("Jira 專案 $jiraKey 已經有這些系統：" + (($siblings | ForEach-Object { "$(Get-RowKey $_)（元件 $(Get-RowComponent $_)）" }) -join '、'))
-}
-Write-Hint '多系統專案要填這個系統在 Jira 上的元件（Component）名稱，例如 POS。只有一個系統就直接 Enter。'
-while ($true) {
-    $component = Ask -Prompt '系統的元件名稱' -Default $old.comp -NoComma
-    if ($siblings.Count -gt 0 -and -not $component) { Write-Warn '同一個 Jira 專案已經有其他系統，必須填元件名稱'; continue }
-    if ($component -and @($siblings | Where-Object { (Get-RowComponent $_) -eq $component }).Count -gt 0) { Write-Warn "元件 $component 已經被其他系統使用"; continue }
-    break
-}
-$siblingNoComp = @($siblings | Where-Object { -not (Get-RowComponent $_) })
-if ($siblingNoComp.Count -gt 0) {
-    Write-Warn ("這些系統沒有填元件，自動化會無法分辨單子屬於哪個系統，請重新執行 add-project 補上：" + (($siblingNoComp | ForEach-Object { Get-RowKey $_ }) -join '、'))
 }
 
 $name = Ask -Prompt '專案名稱（例如 股票系統）' -Default $old.name -Required -NoComma
@@ -278,21 +240,8 @@ while ($true) {
 Write-Section '3/6 Jira 設定'
 
 $storyType   = Ask -Prompt '主單議題類型' -Default 'Story' -Required
-if ($component) {
-    $components = $component
-    Write-Hint "元件固定為這個系統的元件：$component"
-} else {
-    $components = Ask -Prompt '元件（Component），用逗號分隔；沒有就直接 Enter'
-}
+$components  = Ask -Prompt '元件（Component），用逗號分隔；沒有就直接 Enter'
 $labels      = Ask -Prompt '標籤，用逗號分隔' -Default 'ai-req'
-
-$models = @()
-if ($component) {
-    Write-Host ''
-    Write-Hint 'Model 清單：建單時 Model 只能用這些值（全部適用時用 ALL，不用列）。'
-    Write-Hint 'Model 名稱會直接當成 Jira 標籤，標籤不能有空白，空白會換成底線。'
-    $models = Ask-Lines 'Model 名稱'
-}
 
 Write-Host ''
 Write-Hint '自訂欄位 ID 查詢方式：Jira 設定 → 議題 → 自訂欄位 → 點欄位的「…」→ 編輯，'
@@ -358,8 +307,7 @@ $md.Add("# ${key}：$name")
 $md.Add('')
 $md.Add('## 基本資訊')
 $md.Add('')
-$md.Add("- **Jira 專案 Key**：$jiraKey")
-if ($component) { $md.Add("- **系統（元件）**：$component") } else { $md.Add('- **系統（元件）**：無') }
+$md.Add("- **Jira 專案 Key**：$key")
 $md.Add("- **GitHub repo**：$repo")
 $md.Add("- **主分支**：$branch")
 $md.Add("- **規格資料夾**：``$specsDir/``（索引：``$specsDir/INDEX.md``）")
@@ -390,20 +338,6 @@ $md.Add("- **標籤**：$(Join-Code $labels)")
 $md.Add("- **自訂欄位「處理中」**：$fieldLock")
 $md.Add("- **自訂欄位「退回次數」**：$fieldRetry")
 $md.Add('')
-if ($component) {
-    $md.Add('## Model 清單')
-    $md.Add('')
-    $md.Add('建單時 Model 只能用這裡列的值；不適用任何特定 Model（全部適用）時用 `ALL`。')
-    $md.Add('')
-    if ($models.Count -gt 0) {
-        $md.Add('| Model 名稱 | 標籤 |')
-        $md.Add('|---|---|')
-        foreach ($m in $models) { $md.Add("| $(Escape-Cell $m) | ``$($m -replace '\s+', '_')`` |") }
-    } else {
-        $md.Add($NotSet)
-    }
-    $md.Add('')
-}
 $md.Add('## 審查人')
 $md.Add('')
 $md.Add('| 關卡 | 審查人 |')
@@ -421,8 +355,7 @@ $md.Add('')
 if ($notes.Count -gt 0) { foreach ($n in $notes) { $md.Add("- $n") } } else { $md.Add('無') }
 
 $mdText = ($md -join "`n") + "`n"
-if ($jiraKey -eq $key) { $jiraCell = '' } else { $jiraCell = $jiraKey }
-$newRow = "$key,$name,$repo,$branch,$specsDir,$readDirs,$jiraCell,$component"
+$newRow = "$key,$name,$repo,$branch,$specsDir,$readDirs"
 $mdPath = Join-Path $ProjectsDir "$key.md"
 
 # ---------- 預覽與寫入 ----------
@@ -464,11 +397,6 @@ $todo = @()
 if (-not $indexFound) { $todo += "在 $repo 建立 $specsDir/INDEX.md（範本見 docs/spec-index-template.md）" }
 if ($fieldLock -eq $NotSet -or $fieldRetry -eq $NotSet) { $todo += "補上 projects/$key.md 的 Jira 自訂欄位 ID" }
 if (-not $reviewB -or -not $reviewF -or -not $reviewH) { $todo += "補上 projects/$key.md 的審查人" }
-if ($component) {
-    if ($models.Count -eq 0) { $todo += "補上 projects/$key.md 的 Model 清單" }
-    $todo += "確認 Jira 專案 $jiraKey 已經建立元件「$component」"
-    $todo += "Jenkins 為這個系統建立獨立的 Job，參數 PROJECT_KEY 填 $jiraKey、COMPONENT 填 $component"
-}
 if ($todo.Count -gt 0) {
     Write-Host ''
     Write-Host '之後還需要：' -ForegroundColor Yellow

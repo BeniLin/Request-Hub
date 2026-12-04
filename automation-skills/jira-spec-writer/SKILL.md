@@ -32,27 +32,6 @@ description: 自動化需求流程「步驟 3：撰寫規格」。撈取所有�
 
 這樣新增專案時只要在 Request-Hub 跑 add-project.cmd，這個 skill 不用改。讀不到 registry 時，整次執行直接停止並回報，不要用記憶或猜測的 repo 名稱。
 
-### 單子對應的專案（registry 的哪一行）
-
-registry 的每一行是一個專案 repo。`key` 是專案代號，不一定等於 Jira 專案 Key：
-
-- **Jira 專案 Key**：`jira_key` 欄位；空白時就是 `key`
-- **元件**：`component` 欄位。一個 Jira 專案有多個系統（各自一個 repo）時，每個系統一行，`jira_key` 相同、`component` 不同
-
-規則：
-
-1. JQL 的 `<KEYS>` 用 **Jira 專案 Key**（重複的只列一次），不是 `key`
-2. 撈到每張票後，先決定它屬於哪一行：在 registry 找 Jira 專案 Key 等於單號前綴的行
-   - 只有一行：就是那一行
-   - 有多行：單子的元件（Component）必須**剛好一個**，而且等於其中一行的 `component`
-3. 對不到（多行時單子沒有元件、有多個元件，或元件沒有登記在 registry）：**不鎖單、不留言、不轉換狀態**，在報告的「需人工介入」列出單號與原因，例如「元件 POS2 沒有登記在 registry」
-4. 對到的那一行決定這張票的一切：repo、PROJECT_BASE_BRANCH（`branch` 欄位）、要讀的 `projects/<key>.md`（用 `key`，不是 Jira 專案 Key）
-5. 對到的那一行的 repo 不在本次可處理範圍（例如沒有 clone）：同樣跳過，不鎖單，在報告的「未處理的專案」列出
-6. 因為 2～5 跳過的票不計入 MAX_TICKETS_PER_RUN，繼續看下一張
-7. 本機模式：用目前 repo 找出 registry 中 `repo` 相同的那一行；JQL 用它的 Jira 專案 Key，`component` 有值時加上 `AND component = "<component>"`
-
-「同一個專案」指的是對到 registry 的**同一行**（同一個 repo）。同一個 Jira 專案的不同系統，視為不同專案。
-
 ## 0.5 判斷執行環境（每次執行最先做）
 
 這個 skill 可以在兩種環境執行。依序判斷：
@@ -82,7 +61,7 @@ Routine 啟動時，設定中選取的 repo 已經 clone 在工作環境裡。
 
 ### 本機模式的規則
 
-1. **只處理目前這個 repo 對應的專案**。用 `git remote get-url origin` 取得 repo 名稱，再到 registry 找出對應的那一行；第 1 節的 JQL 改成只查這一個專案（規則見「單子對應的專案」第 7 點）。找不到對應的專案就停止並回報
+1. **只處理目前這個 repo 對應的專案**。用 `git remote get-url origin` 取得 repo 名稱，再到 registry 找出對應的 Jira Key；第 1 節的 JQL 改成只查這一個專案。找不到對應的專案就停止並回報
 2. registry 用 `gh api` 從 REQUEST_HUB_REPO 的 `main` 讀取（唯讀）
 3. 開始前確認工作目錄是乾淨的（`git status --porcelain` 沒有輸出）。有未 commit 的修改就停止並回報，不要 stash、不要丟棄別人的修改
 4. 所有 git 操作用本機指令：`git fetch origin` → 從 `origin/<PROJECT_BASE_BRANCH>` 建立或切換到 `feature/<單號>` → 修改 → commit → `git push -u origin feature/<單號>`
@@ -90,7 +69,7 @@ Routine 啟動時，設定中選取的 repo 已經 clone 在工作環境裡。
 
 ## 1. 撈單
 
-用 Jira 連接器以 JQL 查詢（`<KEYS>` 換成本次可處理專案的 Jira 專案 Key，見「單子對應的專案」）：
+用 Jira 連接器以 JQL 查詢（`<KEYS>` 換成本次可處理專案的 Key）：
 
 ```
 project in (<KEYS>)

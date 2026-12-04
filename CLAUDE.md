@@ -61,10 +61,6 @@
 ## 讀取專案文件
 
 - 專案清單在 `projects/registry.csv`，各專案的詳細資訊在 `projects/<KEY>.md`
-- `registry.csv` 的 `key` 是專案代號，不一定等於 Jira 專案 Key：
-  - `jira_key` 欄位空白時，Jira 專案 Key 就是 `key`
-  - 一個 Jira 專案有多個系統（各自一個 repo）時，每個系統一行，`key` 是系統代號（例如 `ABC_POS`），`jira_key` 是共用的 Jira 專案 Key，`component` 是這個系統在 Jira 上的元件
-- **從單號找出專案代號**：取單號前綴（Jira 專案 Key），在 registry 找 Jira 專案 Key 相同的行。只有一行就是它；有多行時，用單子的元件（Component）比對 `component` 欄位。單子沒有元件、有多個元件，或元件對不到任何一行時，告訴使用者，不要猜
 - 讀取專案 repo 的檔案**只能**使用 `spec-lookup` Skill 規定的腳本，不要用其他方式
 - 不要猜測規格內容。讀不到或找不到時，直接告訴使用者
 

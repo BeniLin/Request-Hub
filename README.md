@@ -57,7 +57,7 @@
 
 雙擊根目錄的 `add-project.cmd`，依問答輸入專案資訊，會自動寫入：
 
-- `projects/registry.csv`：專案清單（Key、repo、分支、可讀取的資料夾、Jira 專案 Key、元件）。一個 Jira 專案有多個系統（各自一個 repo）時，每個系統各一行，Key 用系統代號（例如 `ABC_POS`），`jira_key` 填共用的 Jira 專案 Key，`component` 填系統的元件
+- `projects/registry.csv`：專案清單（Key、repo、分支、可讀取的資料夾）
 - `projects/<KEY>.md`：專案說明（簡介、領域名詞、Jira 設定、審查人等）
 
 工具會自動偵測 repo 的主分支、檢查是否有 `INDEX.md`，第一次執行時也會詢問是否刪除範本內建的 `SHOP` 範例。

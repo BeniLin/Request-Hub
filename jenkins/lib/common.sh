@@ -14,21 +14,6 @@ STATUS_RELEASED="J 已發版"
 
 log() { echo "$*" >&2; }
 
-# 多系統專案（同一個 Jira 專案有多個 repo）：Job 參數 COMPONENT 有值時，只處理這個元件的單
-component_jql() {
-  [[ -n "${COMPONENT:-}" ]] || return 0
-  if [[ "$COMPONENT" == *'"'* || "$COMPONENT" == *'\'* ]]; then
-    log "COMPONENT 不可以包含引號或反斜線：$COMPONENT"
-    return 2
-  fi
-  printf ' AND component = "%s"' "$COMPONENT"
-}
-
-# Jira 上的版本名稱。多系統專案加上系統前綴（例如 POS-v1.2.0），避免各系統的版號在同一個 Jira 專案撞名
-jira_version_name() {
-  if [[ -n "${COMPONENT:-}" ]]; then printf '%s-%s' "$COMPONENT" "$1"; else printf '%s' "$1"; fi
-}
-
 # 單號會被帶進指令，先確認格式
 valid_key() {
   [[ "$1" =~ ^[A-Z][A-Z0-9_]*-[0-9]+$ ]] || { log "單號格式不正確：$1"; exit 2; }

@@ -137,7 +137,6 @@ Docker 只用來在 Jenkins 上執行 Playwright（測試程式），不會用�
 | `JIRA_BASE_URL` | 是 | Jira 網址，例如 `https://<你的網域>.atlassian.net` |
 | `PROJECT_KEY` | 是 | Jira 專案 Key |
 | `PROJECT_REPO` | 是 | 專案的 GitHub repo，格式 `<組織>/<repo>` |
-| `COMPONENT` | 多系統時必填 | 同一個 Jira 專案有多個系統（各自一個 repo）時，填這個系統的元件名稱，例如 `POS`，Job 只會處理這個元件的單。每個系統各建一個 Job。只有一個系統時不要填 |
 | `BASE_BRANCH` | 是 | 基準分支，例如 `develop` |
 | `DEPLOY_JOB` | 是 | 專案的部署 Job 名稱（在資料夾裡的話填完整路徑） |
 | `E2E_BASE_URL` | 是 | 部署完成後系統的網址 |
@@ -227,7 +226,6 @@ type: feature
 |---|---|---|
 | `MODE` | 是 | 選項參數（Choice），選項為 `merge` 與 `release` |
 | `JIRA_BASE_URL`、`PROJECT_KEY`、`PROJECT_REPO`、`BASE_BRANCH` | 是 | 同步驟 8 |
-| `COMPONENT` | 多系統時必填 | 同步驟 8。有填時，Jira 上的版本名稱會加上系統前綴，例如 `POS-v1.2.0`（git tag 仍是 `v1.2.0`） |
 | `RELEASE_BRANCH` | 是 | 發版分支，例如 `main` |
 | `DEPLOY_JOB`、`E2E_BASE_URL` | 合併時必填 | 同步驟 8，用來重新測試 |
 | `DEPLOY_BRANCH_PARAM`、`E2E_ENV_CRED`、`E2E_IMAGE`、`ARTIFACT_REMOTE`、`RCLONE_CONF_CRED` | 否 | 同步驟 8 |

@@ -1,13 +1,10 @@
 # <專案KEY>：<專案名稱>
 
 > 新增專案時複製這份檔案，改名為 `<專案KEY>.md`，並在 `registry.csv` 加上一行。
->
-> 同一個 Jira 專案有多個系統（各自一個 repo）時，**每個系統各一份**：檔名用系統代號（例如 `ABC_POS.md`），`registry.csv` 的 `jira_key` 填 Jira 專案 Key、`component` 填系統的元件名稱。只有一個系統的專案，`jira_key` 與 `component` 留空，並刪除下方「Model 清單」段落。
 
 ## 基本資訊
 
 - **Jira 專案 Key**：<KEY>
-- **系統（元件）**：<元件名稱，例如 POS；只有一個系統時寫「無」>
 - **GitHub repo**：<org/repo>
 - **主分支**：main
 - **規格資料夾**：`specs/`（索引：`specs/INDEX.md`）
@@ -28,18 +25,10 @@
 建單時使用以下設定值，不要自行猜測。
 
 - **主單議題類型**：Story
-- **元件（Component）**：<可選值，例如 前台、後台、API。多系統專案固定填這個系統的元件，例如 POS>
+- **元件（Component）**：<可選值，例如 前台、後台、API>
 - **標籤**：`ai-req`
 - **自訂欄位「處理中」**：`customfield_XXXXX`（建單時不填）
 - **自訂欄位「退回次數」**：`customfield_XXXXX`（必填，建單時填 0）
-
-## Model 清單
-
-只有多系統專案需要。建單時 Model 只能用這裡列的值；不適用任何特定 Model（全部適用）時用 `ALL`。
-
-| Model 名稱 | 說明 |
-|---|---|
-| <X200> | <簡短說明> |
 
 ## 審查人
 

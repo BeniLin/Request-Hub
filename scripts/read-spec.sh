@@ -5,8 +5,6 @@
 #   bash scripts/read-spec.sh <專案KEY> <檔案路徑> [分支]
 #   bash scripts/read-spec.sh --list <專案KEY> <資料夾路徑> [分支]
 #
-# <專案KEY> 是 registry.csv 的 key 欄位（同一個 Jira 專案有多個系統時，是系統代號，例如 ABC_POS）。
-#
 # 未指定分支時，使用 projects/registry.csv 設定的主分支。
 # 只能讀取 registry.csv 中 read_dirs 欄位允許的資料夾。
 
@@ -57,7 +55,7 @@ command -v gh >/dev/null 2>&1 || fail "找不到 gh 指令，請先執行工作�
 row="$(tr -d '\r' < "$REGISTRY" | awk -F',' -v k="$key" 'NR > 1 && $1 == k { print; exit }')"
 [[ -n "$row" ]] || fail "registry.csv 中找不到專案 $key"
 
-IFS=',' read -r _key _name repo branch _specs_dir read_dirs _jira_key _component _rest <<< "$row"
+IFS=',' read -r _key _name repo branch _specs_dir read_dirs <<< "$row"
 [[ -n "$repo" && -n "$branch" ]] || fail "專案 $key 的 repo 或 branch 設定不完整"
 
 ref="${ref:-$branch}"
